@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculadora Simple</title>
+    <!-- Incluir Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800;900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8; /* Un azul muy suave para el fondo */
+        }
+        /* Estilos base para inputs */
+        .input-kiosco {
+            font-size: 1.8rem; /* Letra muy grande */
+            padding: 0.8rem;
+            border: 3px solid #60a5fa; /* Borde azul brillante */
+            border-radius: 0.75rem;
+            text-align: center;
+            font-weight: 700;
+        }
+        /* Ocultar las flechas nativas en inputs de tipo número */
+        input[type=number]::-webkit-inner-spin-button,
+        input[type=number]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        /* Contenedor de cantidad para mejor alineación y botones grandes */
+        .cantidad-container {
+            display: grid;
+            grid-template-columns: 60px 1fr 60px; /* Botones más anchos */
+            gap: 0.5rem;
+            height: 60px; /* Altura fija para touch */
+        }
+        .cantidad-btn {
+            font-size: 2.2rem;
+            line-height: 1;
+            font-weight: 900;
+            cursor: pointer;
+            border: none;
+        }
+
+        /* Estilos para el selector de porcentaje (SWITCH-like) */
+        .radio-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 0.5rem;
+            padding: 0.25rem;
+            background-color: #e5e7eb;
+            border-radius: 0.75rem;
+        }
+        .radio-label {
+            display: block;
+            text-align: center;
+            padding: 0.75rem 0.5rem;
+            cursor: pointer;
+            border-radius: 0.5rem;
+            transition: all 0.3s ease-in-out;
+            font-weight: 700;
+            font-size: 1.1rem;
+            color: #4b5563;
+        }
+        input[type="radio"] {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        /* Estilo cuando el radio está seleccionado (Azul destacado y levantado) */
+        input[type="radio"]:checked + .radio-label {
+            background-color: #3b82f6; /* Azul fuerte */
+            color: white;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.2), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+        }
+
+        /* CLAVE: Contenedor del precio para que el texto se ajuste al tamaño */
+        #resultado-wrapper {
+            /* Permite que el texto se ajuste al contenedor */
+            overflow: hidden; 
+            white-space: nowrap;
+            /* La clase .text-fit lo gestiona */
+        }
+
+        /* CLAVE: Clase para que el texto se ajuste (se encoja) automáticamente */
+        .text-fit {
+            /* Utilizamos la propiedad 'clamp' para establecer un tamaño de fuente base grande */
+            font-size: clamp(2rem, 10vw, 4rem); 
+            /* Esto ayuda a que el texto se comprima si es demasiado largo */
+            min-width: 100%;
+            display: inline-block;
+        }
+
+    </style>
+</head>
+<body class="p-4 flex items-center justify-center min-h-screen">
+
+    <div class="w-full max-w-md bg-white p-6 md:p-8 rounded-2xl shadow-2xl border-t-8 border-blue-700">
+        
+        <!-- Aquí estaba el Título KIOSCO RÁPIDO y subtítulo. Eliminados por simplicidad. -->
+
+        <!-- Contenedor de Inputs -->
+        <div class="space-y-8">
+            
+            <!-- Precio Inicial (Costo de tu mamá) -->
+            <div>
+                <!-- Etiqueta simplificada -->
+                <label for="precioTotal" class="block text-xl font-bold text-gray-700 mb-2">Precio Inicial ($)</label>
+                <input type="number" id="precioTotal" value="0" min="0" step="0.01" class="w-full input-kiosco focus:outline-none focus:ring-4 focus:ring-yellow-300" placeholder="0.00" oninput="calcularPrecio()">
+            </div>
+
+            <!-- Unidades -->
+            <div>
+                <!-- Etiqueta simplificada (sin el '2.') -->
+                <label for="cantidad" class="block text-xl font-bold text-gray-700 mb-2">Unidades</label>
+                <div class="cantidad-container">
+                    <!-- Botón para reducir cantidad -->
+                    <button onclick="cambiarCantidad(-1)" class="cantidad-btn bg-red-500 hover:bg-red-600 active:bg-red-700 text-white font-bold rounded-l-xl shadow-lg transition duration-150 ease-in-out">-</button>
+                    
+                    <!-- Input de cantidad (editable) -->
+                    <input type="number" id="cantidad" value="1" min="1" class="input-kiosco w-full focus:outline-none focus:ring-4 focus:ring-yellow-300" oninput="calcularPrecio()">
+                    
+                    <!-- Botón para aumentar cantidad -->
+                    <button onclick="cambiarCantidad(1)" class="cantidad-btn bg-blue-500 hover:bg-blue-600 active:bg-blue-700 text-white font-bold rounded-r-xl shadow-lg transition duration-150 ease-in-out">+</button>
+                </div>
+            </div>
+
+            <!-- Selector de Margen de Ganancia (Switch) -->
+            <div>
+                <!-- Etiqueta simplificada (solo "Porcentaje") -->
+                <label class="block text-xl font-bold text-gray-700 mb-3">Porcentaje</label>
+                <div class="radio-container">
+                    
+                    <!-- Opción 30% (Por defecto) -->
+                    <div>
+                        <input type="radio" id="margen30" name="margen" value="1.30" checked onchange="calcularPrecio()">
+                        <label for="margen30" class="radio-label">30%</label>
+                    </div>
+
+                    <!-- Opción 40% -->
+                    <div>
+                        <input type="radio" id="margen40" name="margen" value="1.40" onchange="calcularPrecio()">
+                        <label for="margen40" class="radio-label">40%</label>
+                    </div>
+
+                </div>
+            </div>
+
+            <!-- Separador Visual -->
+            <hr class="border-t-2 border-gray-200 my-8">
+
+            <!-- Resultado Final (El más importante) -->
+            <div class="text-center">
+                <!-- Etiqueta simplificada (solo "Precio de VENTA") -->
+                <p class="text-2xl font-black text-gray-800 mb-2">Precio de VENTA</p>
+                
+                <!-- Contenedor del resultado con la clase de ajuste de fuente -->
+                <div id="resultado-wrapper" class="bg-green-100 text-green-800 p-5 md:p-8 rounded-2xl font-extrabold border-4 border-green-600 shadow-xl select-all">
+                    <span id="resultado" class="text-fit">$0,00</span>
+                </div>
+                
+                <!-- Aquí estaba el texto 'Usando 30%'. Eliminado por simplicidad. -->
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const API_KEY = "";
+        
+        /**
+         * Función principal que calcula el precio de venta final.
+         * Se ejecuta cada vez que el usuario cambia un valor de entrada.
+         */
+        function calcularPrecio() {
+            // 1. Obtener valores de los campos
+            const totalInput = document.getElementById('precioTotal');
+            const cantidadInput = document.getElementById('cantidad');
+            const resultadoDisplay = document.getElementById('resultado');
+
+            // 2. Obtener el multiplicador del margen de ganancia seleccionado
+            const margenSeleccionado = document.querySelector('input[name="margen"]:checked').value; // Retorna "1.30" o "1.40"
+            const multiplicador = parseFloat(margenSeleccionado);
+            
+            // 3. Asegurarse de que los valores sean números válidos
+            let precioTotal = parseFloat(totalInput.value) || 0;
+            let cantidad = parseInt(cantidadInput.value) || 1;
+
+            // Limitar la cantidad a un mínimo de 1
+            if (cantidad < 1) {
+                cantidad = 1;
+                cantidadInput.value = 1;
+            }
+
+            // 4. Aplicar el cálculo: (Costo Total / Unidades) * Margen
+            let precioVentaFinal = 0;
+
+            if (precioTotal > 0 && cantidad > 0) {
+                const precioCostoUnitario = precioTotal / cantidad;
+                // Aplicar el margen seleccionado
+                precioVentaFinal = precioCostoUnitario * multiplicador;
+            }
+
+            // 5. Formatear y mostrar el resultado
+            
+            // Usamos Intl.NumberFormat para un formateo de moneda robusto (separador de miles y coma decimal)
+            const formatter = new Intl.NumberFormat('es-AR', {
+                style: 'currency',
+                currency: 'ARS', // Usamos ARS como moneda de ejemplo
+                minimumFractionDigits: 2,
+            });
+
+            const currentPriceText = formatter.format(precioVentaFinal);
+            
+            resultadoDisplay.textContent = currentPriceText;
+            
+            // El ajuste del tamaño de fuente ahora lo maneja la clase CSS .text-fit
+        }
+
+        /**
+         * Función para cambiar la cantidad usando los botones + y -.
+         * @param {number} delta - La cantidad a sumar o restar (1 o -1).
+         */
+        function cambiarCantidad(delta) {
+            const cantidadInput = document.getElementById('cantidad');
+            let cantidadActual = parseInt(cantidadInput.value) || 0;
+            
+            let nuevaCantidad = cantidadActual + delta;
+
+            // Asegurar que la cantidad mínima siempre sea 1
+            if (nuevaCantidad < 1) {
+                nuevaCantidad = 1;
+            }
+
+            cantidadInput.value = nuevaCantidad;
+            calcularPrecio(); // Recalcular inmediatamente
+        }
+        
+        // Inicializar el cálculo al cargar la página
+        window.onload = calcularPrecio;
+
+    </script>
+</body>
+</html>
+
+
